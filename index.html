@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Tagesband</title>
+<meta name="description" content="24/7 Zeittracking. Jede Stunde des Tages einer Sache zuordnen.">
+<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#E6E4DF">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Tagesband">
+<link rel="apple-touch-icon" href="./icons/icon-180.png">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Archivo:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --stone:#E6E4DF;
+  --surface:#F4F3F0;
+  --ink:#1C1F1D;
+  --muted:#7C7F79;
+  --line:#D2CFC8;
+  --wine:#6E1F2E;
+  --brass:#9A8654;
+  --pad:14px;
+  --safe-b:env(safe-area-inset-bottom,0px);
+  --safe-t:env(safe-area-inset-top,0px);
+  --display:"Fraunces",Georgia,serif;
+  --body:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overscroll-behavior:none}
+body{
+  background:var(--stone);color:var(--ink);
+  font-family:var(--body);font-size:15px;line-height:1.45;
+  display:flex;flex-direction:column;
+  padding-top:var(--safe-t);
+  -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+
+/* ---------- Kopf ---------- */
+header{
+  display:flex;align-items:center;gap:10px;
+  padding:10px var(--pad) 8px;border-bottom:1px solid var(--line);
+  background:var(--stone);
+}
+.datum{flex:1;min-width:0}
+.datum .tag{
+  font-family:var(--display);font-size:23px;font-weight:600;
+  letter-spacing:-.02em;line-height:1.05;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.datum .sub{font-family:var(--mono);font-size:11px;color:var(--muted);letter-spacing:.04em}
+.navbtn{
+  width:36px;height:36px;border:1px solid var(--line);border-radius:50%;
+  display:grid;place-items:center;font-size:16px;color:var(--muted);
+  background:var(--surface);flex:none;
+}
+.navbtn:active{background:var(--line)}
+.heute{
+  font-family:var(--mono);font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+  border:1px solid var(--wine);color:var(--wine);border-radius:999px;padding:6px 10px;flex:none;
+}
+.heute[hidden]{display:none}
+
+/* ---------- Ansichten ---------- */
+main{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.view{flex:1;min-height:0;display:none;flex-direction:column}
+.view.on{display:flex}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:0 var(--pad) 24px}
+
+/* ---------- Tagesband ---------- */
+.band{
+  flex:1;min-height:0;display:flex;flex-direction:column;
+  margin:8px var(--pad) 6px;border:1px solid var(--line);border-radius:10px;
+  overflow-y:auto;overflow-x:hidden;background:var(--surface);
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+}
+.band.malmodus{touch-action:none}
+.h{
+  flex:1 1 auto;display:flex;align-items:stretch;
+  border-bottom:1px solid rgba(210,207,200,.4);position:relative;
+}
+.h.voll{border-bottom-color:rgba(210,207,200,.85)}
+.h:last-child{border-bottom:none}
+.h .t{
+  flex:none;width:52px;display:flex;align-items:center;justify-content:flex-end;
+  padding-right:7px;font-family:var(--mono);font-size:10px;color:var(--muted);
+  border-right:1px solid var(--line);letter-spacing:.02em;
+}
+.h .t.leer{color:transparent}
+.h .f{flex:1;min-width:0;display:flex;align-items:center;gap:7px;padding:0 8px 0 9px;position:relative}
+.h.filled .f{color:#fff}
+.h .lab{
+  font-size:11.5px;font-weight:500;letter-spacing:.01em;flex:none;max-width:52%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;
+}
+.h .spanne{
+  font-family:var(--mono);font-size:10px;opacity:0;flex:none;margin-left:auto;letter-spacing:.02em;
+}
+.h.start .lab,.h.start .spanne{opacity:1}
+.h.start .spanne{opacity:.75}
+.h.now .t{color:var(--wine);font-weight:500}
+.h.now .t::before{
+  content:"";position:absolute;left:0;width:3px;top:0;bottom:0;background:var(--wine);
+}
+.h.paint .f{box-shadow:inset 0 0 0 2px var(--ink)}
+
+/* ---------- Wochenrack ---------- */
+.rack{flex:1;min-height:0;display:flex;flex-direction:column;margin:8px var(--pad) 6px}
+.rack .kopf{display:flex;padding-bottom:5px}
+.rack .kopf span{
+  flex:1 1 0;text-align:center;font-family:var(--mono);font-size:10px;color:var(--muted);
+  letter-spacing:.04em;
+}
+.rack .kopf span.h6{color:var(--wine);font-weight:500}
+.rack .body{
+  flex:1;min-height:0;display:flex;border:1px solid var(--line);border-radius:10px;
+  overflow-y:auto;overflow-x:hidden;background:var(--surface);
+  touch-action:pan-y;-webkit-overflow-scrolling:touch;
+}
+.rack .body.malmodus{touch-action:none}
+.col{flex:1 1 0;display:flex;flex-direction:column;border-right:1px solid var(--line)}
+.col:last-child{border-right:none}
+.cell{flex:1 1 auto;border-bottom:1px solid rgba(210,207,200,.35)}
+.cell.voll{border-bottom-color:rgba(210,207,200,.8)}
+.cell:last-child{border-bottom:none}
+.rack .fuss{
+  display:flex;justify-content:space-between;
+  font-family:var(--mono);font-size:10px;color:var(--muted);padding-top:6px;
+}
+
+/* ---------- Pinsel ---------- */
+.pinsel{
+  display:flex;gap:6px;overflow-x:auto;padding:8px var(--pad) 8px;
+  border-top:1px solid var(--line);background:var(--stone);
+  scrollbar-width:none;
+}
+.pinsel::-webkit-scrollbar{display:none}
+.chip{
+  flex:none;display:flex;align-items:center;gap:6px;
+  padding:7px 11px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);font-size:13px;white-space:nowrap;
+}
+.chip .dot{width:10px;height:10px;border-radius:3px;flex:none}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--surface)}
+.chip.radierer .dot{
+  background:repeating-linear-gradient(45deg,var(--line) 0 3px,transparent 3px 6px);
+  border:1px solid var(--muted);
+}
+.jetzt{
+  flex:none;padding:7px 12px;border-radius:999px;
+  background:var(--wine);color:#fff;font-family:var(--mono);
+  font-size:11px;letter-spacing:.08em;text-transform:uppercase;
+}
+
+/* ---------- Bilanz ---------- */
+h2{
+  font-family:var(--display);font-size:19px;font-weight:600;
+  letter-spacing:-.01em;margin:20px 0 10px;
+}
+h2:first-child{margin-top:16px}
+.zahl{font-family:var(--display);font-size:44px;font-weight:600;line-height:1;letter-spacing:-.03em}
+.zahl small{font-family:var(--mono);font-size:12px;font-weight:400;color:var(--muted);letter-spacing:.04em}
+.kachel{
+  background:var(--surface);border:1px solid var(--line);border-radius:10px;
+  padding:14px;display:flex;gap:16px;align-items:flex-end;
+}
+.kachel div{flex:1}
+.kachel .cap{
+  font-family:var(--mono);font-size:10px;color:var(--muted);
+  letter-spacing:.08em;text-transform:uppercase;margin-bottom:6px;
+}
+.zeile{padding:11px 0;border-bottom:1px solid var(--line)}
+.zeile:last-child{border-bottom:none}
+.zeile .top{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}
+.zeile .nm{flex:1;font-weight:500;font-size:14px}
+.zeile .ist{font-family:var(--mono);font-size:13px}
+.zeile .dl{font-family:var(--mono);font-size:11px;width:46px;text-align:right}
+.dl.plus{color:#3E7A46}
+.dl.minus{color:var(--wine)}
+.balken{height:7px;background:var(--line);border-radius:4px;overflow:hidden;position:relative}
+.balken i{display:block;height:100%;border-radius:4px}
+.balken u{
+  position:absolute;top:-3px;bottom:-3px;width:1.5px;background:var(--ink);opacity:.55;
+}
+.trend{display:flex;align-items:flex-end;gap:3px;height:74px;margin-top:4px}
+.trend b{flex:1 1 0;background:var(--line);border-radius:2px 2px 0 0;min-height:2px}
+.trend b.cur{background:var(--wine)}
+.trendx{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:4px}
+.hinweis{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* ---------- Setup ---------- */
+.kat{
+  display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);
+}
+.kat input[type=color]{
+  width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;
+  background:none;flex:none;
+}
+.kat input[type=text]{
+  flex:1;min-width:0;border:none;border-bottom:1px solid transparent;background:none;
+  font:inherit;padding:4px 0;
+}
+.kat input[type=text]:focus{border-bottom-color:var(--ink);outline:none}
+.kat input[type=number]{
+  width:58px;flex:none;border:1px solid var(--line);border-radius:8px;background:var(--surface);
+  font-family:var(--mono);font-size:13px;padding:6px;text-align:center;
+}
+.kat .weg{width:30px;flex:none;color:var(--muted);font-size:18px;text-align:center}
+.knopf{
+  display:block;width:100%;padding:13px;border-radius:10px;border:1px solid var(--ink);
+  background:var(--surface);font-weight:500;font-size:14px;margin-top:10px;text-align:center;
+}
+.knopf.voll{background:var(--ink);color:var(--surface)}
+.knopf.warn{border-color:var(--wine);color:var(--wine)}
+.leer{
+  text-align:center;color:var(--muted);font-size:14px;padding:40px 20px;
+}
+.leer strong{display:block;font-family:var(--display);font-size:18px;color:var(--ink);margin-bottom:6px;font-weight:600}
+
+/* ---------- Reiter ---------- */
+nav{
+  display:flex;border-top:1px solid var(--line);background:var(--stone);
+  padding-bottom:var(--safe-b);
+}
+nav button{
+  flex:1;padding:9px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;
+  color:var(--muted);border-top:2px solid transparent;margin-top:-1px;
+}
+nav button svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.6}
+nav button[aria-selected="true"]{color:var(--ink);border-top-color:var(--wine)}
+
+/* ---------- Notizen ---------- */
+.h .nz{
+  font-size:11px;font-style:italic;opacity:.82;margin-left:7px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;
+}
+.h:not(.filled) .nz{color:var(--ink)}
+.h .f{gap:0}
+.h .lab{flex:none;max-width:60%}
+.cell.hatNotiz{position:relative}
+.cell.hatNotiz::after{
+  content:"";position:absolute;top:2px;right:2px;width:4px;height:4px;
+  border-radius:50%;background:var(--ink);opacity:.5;
+}
+.notizliste{margin-top:4px}
+.notizliste .n{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.notizliste .n:last-child{border-bottom:none}
+.notizliste .zeit{font-family:var(--mono);font-size:11px;color:var(--muted);flex:none;width:74px}
+.notizliste .txt{flex:1;font-size:13.5px}
+
+/* ---------- Modal ---------- */
+.modal{
+  position:fixed;inset:0;background:rgba(28,31,29,.42);z-index:60;
+  display:flex;align-items:flex-start;justify-content:center;padding:16vh 16px 16px;
+}
+.modal[hidden]{display:none}
+.karte{
+  width:100%;max-width:400px;background:var(--surface);border-radius:14px;
+  border:1px solid var(--line);padding:16px;
+}
+.karte h3{
+  font-family:var(--display);font-size:18px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em;
+}
+.karte p{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.karte input[type=text]{
+  width:100%;border:1px solid var(--line);border-radius:9px;background:var(--stone);
+  font:inherit;padding:11px;margin-bottom:10px;
+}
+.karte input[type=text]:focus{outline:none;border-color:var(--ink)}
+.mzeile{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.mzeile label{font-size:12.5px;color:var(--muted);flex:1}
+.mzeile input[type=color]{width:40px;height:34px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
+.mzeile input[type=number]{
+  width:64px;border:1px solid var(--line);border-radius:8px;background:var(--stone);
+  font-family:var(--mono);font-size:13px;padding:7px;text-align:center;
+}
+.mbtns{display:flex;gap:8px}
+.mbtns button{
+  flex:1;padding:12px;border-radius:10px;border:1px solid var(--line);
+  background:var(--stone);font-weight:500;font-size:14px;
+}
+.mbtns button.voll{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.mbtns button.weg{border-color:var(--wine);color:var(--wine);flex:none;padding:12px 14px}
+
+.zeitzeile{display:flex;gap:10px;margin-bottom:12px}
+.zeitzeile label{
+  flex:1;display:flex;flex-direction:column;gap:5px;
+  font-family:var(--mono);font-size:10px;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);
+}
+.zeitzeile input[type=time]{
+  width:100%;border:1px solid var(--line);border-radius:9px;background:var(--stone);
+  font-family:var(--mono);font-size:17px;padding:11px;color:var(--ink);
+  text-transform:none;letter-spacing:0;
+}
+.zeitzeile input[type=time]:focus{outline:none;border-color:var(--ink)}
+.katwahl{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.katwahl button{
+  display:flex;align-items:center;gap:6px;padding:7px 10px;border-radius:999px;
+  border:1px solid var(--line);background:var(--stone);font-size:12.5px;
+}
+.katwahl button .dot{width:9px;height:9px;border-radius:3px;flex:none}
+.katwahl button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.katwahl button.ohne .dot{border:1.5px solid var(--muted)}
+
+.raster{display:flex;gap:8px;margin-top:4px}
+.raster button{
+  flex:1;padding:12px 6px;border:1px solid var(--line);border-radius:10px;
+  background:var(--surface);font-family:var(--mono);font-size:13px;
+}
+.raster button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+
+.chip.neu{border-style:dashed;color:var(--muted)}
+.chip.notiz .dot{background:none;border:1.5px solid var(--muted);border-radius:2px}
+
+.toast{
+  position:fixed;left:50%;bottom:calc(72px + var(--safe-b));transform:translateX(-50%) translateY(8px);
+  background:var(--ink);color:var(--surface);padding:9px 15px;border-radius:999px;
+  font-size:13px;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:50;
+  max-width:88vw;text-align:center;
+}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+@media (min-width:620px){
+  body{max-width:560px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="navbtn" id="prev" aria-label="Tag zurück">‹</button>
+  <div class="datum">
+    <div class="tag" id="dTag">Heute</div>
+    <div class="sub" id="dSub"></div>
+  </div>
+  <button class="heute" id="heute" hidden>Heute</button>
+  <button class="navbtn" id="next" aria-label="Tag vor">›</button>
+</header>
+
+<main>
+  <section class="view on" id="v-tag">
+    <div class="band" id="band"></div>
+  </section>
+
+  <section class="view" id="v-woche">
+    <div class="rack">
+      <div class="kopf" id="rackKopf"></div>
+      <div class="body" id="rack"></div>
+      <div class="fuss"><span id="rackVon"></span><span id="rackStd"></span></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-bilanz">
+    <div class="scroll" id="bilanz"></div>
+  </section>
+
+  <section class="view" id="v-setup">
+    <div class="scroll" id="setup"></div>
+  </section>
+</main>
+
+<div class="pinsel" id="pinsel"></div>
+
+<nav role="tablist">
+  <button role="tab" aria-selected="true" data-v="tag">
+    <svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M6 9h12M6 15h12"/></svg>Tag</button>
+  <button role="tab" aria-selected="false" data-v="woche">
+    <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16M15 4v16"/></svg>Woche</button>
+  <button role="tab" aria-selected="false" data-v="bilanz">
+    <svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Bilanz</button>
+  <button role="tab" aria-selected="false" data-v="setup">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>Setup</button>
+</nav>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mTitel">
+  <div class="karte">
+    <h3 id="mTitel"></h3>
+    <p id="mHilfe"></p>
+    <input type="text" id="mText" autocomplete="off">
+    <div class="mzeile" id="mExtra" hidden>
+      <input type="color" id="mFarbe" aria-label="Farbe">
+      <label for="mZiel">Ziel, Stunden pro Woche</label>
+      <input type="number" id="mZiel" min="0" max="168" value="0">
+    </div>
+    <div class="mbtns">
+      <button id="mAbbr">Abbrechen</button>
+      <button id="mWeg" class="weg" hidden>Leeren</button>
+      <button id="mOk" class="voll">Sichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="bmodal" hidden role="dialog" aria-modal="true" aria-labelledby="bTitel">
+  <div class="karte">
+    <h3 id="bTitel">Block</h3>
+    <p id="bDauer"></p>
+    <div class="zeitzeile">
+      <label>Von<input type="time" id="bVon" step="900"></label>
+      <label>Bis<input type="time" id="bBis" step="900"></label>
+    </div>
+    <div class="katwahl" id="bKat"></div>
+    <input type="text" id="bNotiz" placeholder="Notiz, optional" autocomplete="off">
+    <div class="mbtns">
+      <button id="bAbbr">Abbrechen</button>
+      <button id="bWeg" class="weg" hidden>Löschen</button>
+      <button id="bOk" class="voll">Sichern</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   Daten
+   Gespeichert wird immer im 15-Minuten-Raster: 96 Slots pro Tag.
+   Angezeigt wird in 60, 30 oder 15 Minuten, frei umschaltbar.
+   ========================================================= */
+var KEY_CAT = "tb:kategorien";
+var KEY_TAG = "tb:tag:";      // + YYYY-MM-DD  ->  Array[96]
+var KEY_NOT = "tb:notiz:";    // + YYYY-MM-DD  ->  { "56": "Text" }  Slot-Index
+var KEY_SET = "tb:einst";
+
+var SLOTS = 96;               // 24 h / 15 min
+var STANDARD = [
+  {id:"schlaf",  name:"Schlaf",           farbe:"#2E3A52", ziel:56},
+  {id:"deep",    name:"Deep Work",        farbe:"#6E1F2E", ziel:25},
+  {id:"calls",   name:"Calls & Meetings", farbe:"#1F6B63", ziel:8},
+  {id:"admin",   name:"Admin & Mail",     farbe:"#8A8D85", ziel:6},
+  {id:"sport",   name:"Sport",            farbe:"#3E7A46", ziel:6},
+  {id:"essen",   name:"Essen",            farbe:"#B07A2A", ziel:10},
+  {id:"leute",   name:"Menschen",         farbe:"#A4526B", ziel:12},
+  {id:"lernen",  name:"Lernen & Lesen",   farbe:"#56487F", ziel:7},
+  {id:"frei",    name:"Frei & Puffer",    farbe:"#B9B5AC", ziel:38}
+];
+
+function lies(k, alt){
+  try{ var r = localStorage.getItem(k); return r === null ? alt : JSON.parse(r); }
+  catch(e){ return alt; }
+}
+function schreib(k, v){
+  try{ localStorage.setItem(k, JSON.stringify(v)); return true; }
+  catch(e){ melde("Speicher voll oder blockiert. Daten exportieren."); return false; }
+}
+
+var kat = lies(KEY_CAT, null);
+if(!Array.isArray(kat)){ kat = STANDARD.slice(); schreib(KEY_CAT, kat); }
+
+var einst = lies(KEY_SET, {});
+var pinsel = einst.pinsel || (kat[0] ? kat[0].id : "");
+var RASTER = [60,30,15].indexOf(einst.raster) >= 0 ? einst.raster : 60;
+
+/* Einmalige Umstellung alter Daten vom Stunden- auf das Viertelstundenraster */
+(function migriere(){
+  if(einst.migriert >= 2) return;
+  Object.keys(localStorage).forEach(function(key){
+    if(key.indexOf(KEY_TAG) === 0){
+      var a = lies(key, null);
+      if(Array.isArray(a) && a.length === 24){
+        var n = [];
+        a.forEach(function(v){ n.push(v, v, v, v); });
+        schreib(key, n);
+      }
+    } else if(key.indexOf(KEY_NOT) === 0){
+      var o = lies(key, null), n2 = {};
+      if(o && typeof o === "object"){
+        Object.keys(o).forEach(function(h){ n2[+h * 4] = o[h]; });
+        schreib(key, n2);
+      }
+    }
+  });
+  einst.migriert = 2;
+  schreib(KEY_SET, einst);
+})();
+
+function proZeile(){ return RASTER / 15; }        // Speicher-Slots je Anzeigezeile
+function zeilenZahl(){ return 1440 / RASTER; }    // Zeilen im Band
+function uhr(slot){
+  var m = slot * 15;
+  return String(Math.floor(m / 60) % 24).padStart(2,"0") + ":" + String(m % 60).padStart(2,"0");
+}
+function endUhr(slot){
+  var m = slot * 15;
+  return (m >= 1440 ? "24" : String(Math.floor(m / 60)).padStart(2,"0")) + ":" + String(m % 60).padStart(2,"0");
+}
+function alsStunden(slots){
+  var h = slots / 4;
+  return (h % 1 === 0) ? String(h) : h.toFixed(2).replace(/0$/,"").replace(".", ",");
+}
+
+/* =========================================================
+   Datum
+   ========================================================= */
+var WT = ["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"];
+var WT_K = ["So","Mo","Di","Mi","Do","Fr","Sa"];
+var MON = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+
+function iso(d){
+  return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+}
+function ausIso(s){ var t = s.split("-"); return new Date(+t[0], +t[1]-1, +t[2]); }
+function plus(d, n){ var x = new Date(d.getTime()); x.setDate(x.getDate()+n); return x; }
+function montagVon(d){
+  var x = new Date(d.getTime()); x.setHours(0,0,0,0);
+  var w = (x.getDay() + 6) % 7;
+  return plus(x, -w);
+}
+function kw(d){
+  var x = new Date(d.getTime()); x.setHours(0,0,0,0);
+  x.setDate(x.getDate() + 3 - ((x.getDay() + 6) % 7));
+  var jan4 = new Date(x.getFullYear(), 0, 4);
+  return 1 + Math.round(((x - jan4) / 86400000 - 3 + ((jan4.getDay() + 6) % 7)) / 7);
+}
+
+var heuteIso = iso(new Date());
+var aktuell = ausIso(heuteIso);
+
+/* =========================================================
+   Tagesdaten
+   ========================================================= */
+function holeTag(dIso){
+  var a = lies(KEY_TAG + dIso, null);
+  if(Array.isArray(a) && a.length === 24){
+    var n = []; a.forEach(function(v){ n.push(v, v, v, v); }); return n;
+  }
+  if(!Array.isArray(a) || a.length !== SLOTS){ return new Array(SLOTS).fill(""); }
+  return a;
+}
+function setzeZeile(dIso, zeile, id){
+  var a = holeTag(dIso);
+  var p = proZeile(), von = zeile * p, aend = false;
+  for(var i = von; i < von + p && i < SLOTS; i++){
+    if(a[i] !== id){ a[i] = id; aend = true; }
+  }
+  if(!aend) return false;
+  if(a.every(function(x){ return !x; })){ localStorage.removeItem(KEY_TAG + dIso); }
+  else { schreib(KEY_TAG + dIso, a); }
+  return true;
+}
+function katById(id){
+  for(var i=0;i<kat.length;i++){ if(kat[i].id === id) return kat[i]; }
+  return null;
+}
+function holeNotizen(dIso){
+  var o = lies(KEY_NOT + dIso, null);
+  return (o && typeof o === "object") ? o : {};
+}
+function notizDerZeile(nz, zeile){
+  var p = proZeile(), von = zeile * p;
+  for(var i = von; i < von + p; i++){ if(nz[i]) return nz[i]; }
+  return "";
+}
+function setzeNotizSlot(dIso, slot, text){
+  var o = holeNotizen(dIso);
+  delete o[slot];
+  text = String(text || "").trim();
+  if(text){ o[slot] = text; }
+  if(!Object.keys(o).length){ localStorage.removeItem(KEY_NOT + dIso); }
+  else { schreib(KEY_NOT + dIso, o); }
+}
+function setzeNotiz(dIso, zeile, text){
+  var o = holeNotizen(dIso);
+  var p = proZeile(), von = zeile * p;
+  for(var i = von; i < von + p; i++){ delete o[i]; }
+  text = String(text || "").trim();
+  if(text){ o[von] = text; }
+  if(!Object.keys(o).length){ localStorage.removeItem(KEY_NOT + dIso); }
+  else { schreib(KEY_NOT + dIso, o); }
+}
+
+/* =========================================================
+   Kopf
+   ========================================================= */
+function zeichneKopf(){
+  var t = iso(aktuell) === heuteIso;
+  var g = iso(plus(aktuell,1)) === heuteIso;
+  document.getElementById("dTag").textContent =
+    t ? "Heute" : (g ? "Gestern" : WT[aktuell.getDay()]);
+  document.getElementById("dSub").textContent =
+    aktuell.getDate() + ". " + MON[aktuell.getMonth()] + " " + aktuell.getFullYear() + "  ·  KW " + kw(aktuell);
+  document.getElementById("heute").hidden = t;
+}
+
+/* =========================================================
+   Tagesband
+   ========================================================= */
+var band = document.getElementById("band");
+
+function baueBand(){
+  band.innerHTML = "";
+  var z = zeilenZahl(), p = proZeile();
+  var minH = RASTER === 60 ? 20 : (RASTER === 30 ? 15 : 12);
+  for(var i=0; i<z; i++){
+    var slot = i * p;
+    var r = document.createElement("div");
+    r.className = "h" + ((slot % 4 === 0) ? " voll" : "");
+    r.dataset.zeile = i;
+    r.style.minHeight = minH + "px";
+    var zeigLabel = (slot % 4 === 0);
+    r.innerHTML =
+      '<div class="t' + (zeigLabel ? '' : ' leer') + '">' + uhr(slot) + '</div>' +
+      '<div class="f"><span class="lab"></span><span class="nz"></span><span class="spanne"></span></div>';
+    band.appendChild(r);
+  }
+}
+
+function zeichneBand(){
+  var a = holeTag(iso(aktuell));
+  var nz = holeNotizen(iso(aktuell));
+  var p = proZeile(), z = zeilenZahl();
+  var jetztZ = (iso(aktuell) === heuteIso)
+    ? Math.floor((new Date().getHours() * 60 + new Date().getMinutes()) / RASTER) : -1;
+  for(var i=0; i<z; i++){
+    var row = band.children[i];
+    var slot = i * p;
+    var wert = a[slot];
+    var k = wert ? katById(wert) : null;
+    var f = row.querySelector(".f");
+    var lab = row.querySelector(".lab");
+    var nzEl = row.querySelector(".nz");
+    var spEl = row.querySelector(".spanne");
+    nzEl.textContent = notizDerZeile(nz, i);
+    row.classList.toggle("now", i === jetztZ);
+    spEl.textContent = "";
+    if(k){
+      f.style.background = k.farbe;
+      row.classList.add("filled");
+      var neu = (slot === 0) || (a[slot - 1] !== wert);
+      row.classList.toggle("start", neu);
+      if(neu){
+        var ende = slot;
+        while(ende < SLOTS && a[ende] === wert) ende++;
+        lab.textContent = k.name;
+        spEl.textContent = uhr(slot) + " bis " + endUhr(ende);
+      } else {
+        lab.textContent = "";
+      }
+      var dunkel = hell(k.farbe) ? "#1C1F1D" : "#FFFFFF";
+      lab.style.color = dunkel; nzEl.style.color = dunkel; spEl.style.color = dunkel;
+    } else {
+      f.style.background = "transparent";
+      row.classList.remove("filled","start");
+      lab.textContent = "";
+      nzEl.style.color = ""; spEl.style.color = "";
+    }
+  }
+}
+function hell(hex){
+  var n = parseInt(hex.slice(1),16);
+  var l = (0.299*((n>>16)&255) + 0.587*((n>>8)&255) + 0.114*(n&255));
+  return l > 165;
+}
+
+/* =========================================================
+   Wochenrack
+   ========================================================= */
+var rack = document.getElementById("rack");
+var rackKopf = document.getElementById("rackKopf");
+
+function baueRack(){
+  rack.innerHTML = ""; rackKopf.innerHTML = "";
+  var z = zeilenZahl(), p = proZeile();
+  var minH = RASTER === 60 ? 18 : (RASTER === 30 ? 12 : 8);
+  for(var d=0; d<7; d++){
+    var c = document.createElement("div");
+    c.className = "col"; c.dataset.col = d;
+    for(var y=0; y<z; y++){
+      var zell = document.createElement("div");
+      zell.className = "cell" + (((y*p) % 4 === 0) ? " voll" : "");
+      zell.dataset.col = d; zell.dataset.zeile = y;
+      zell.style.minHeight = minH + "px";
+      c.appendChild(zell);
+    }
+    rack.appendChild(c);
+    var s = document.createElement("span");
+    s.dataset.k = d;
+    rackKopf.appendChild(s);
+  }
+}
+rackKopf.addEventListener("click", function(e){
+  var s = e.target.closest("span[data-k]");
+  if(!s) return;
+  aktuell = plus(montagVon(aktuell), +s.dataset.k);
+  zeigeAnsicht("tag"); allesZeichnen();
+});
+
+function zeichneRack(){
+  var mo = montagVon(aktuell);
+  var summe = 0, p = proZeile(), z = zeilenZahl();
+  for(var d=0; d<7; d++){
+    var tag = plus(mo, d);
+    var tIso = iso(tag);
+    var a = holeTag(tIso);
+    var nz = holeNotizen(tIso);
+    var kopf = rackKopf.children[d];
+    kopf.textContent = WT_K[tag.getDay()] + " " + tag.getDate();
+    kopf.className = (tIso === heuteIso) ? "h6" : "";
+    var col = rack.children[d];
+    for(var y=0; y<z; y++){
+      var wert = a[y * p];
+      var k = wert ? katById(wert) : null;
+      col.children[y].style.background = k ? k.farbe : "transparent";
+      col.children[y].classList.toggle("hatNotiz", !!notizDerZeile(nz, y));
+    }
+    for(var s2=0; s2<SLOTS; s2++){ if(a[s2]) summe++; }
+  }
+  document.getElementById("rackVon").textContent =
+    "KW " + kw(mo) + "  ·  ab " + mo.getDate() + "." + (mo.getMonth()+1) + ".";
+  document.getElementById("rackStd").textContent = alsStunden(summe) + " / 168 h erfasst";
+}
+
+/* =========================================================
+   Malen: tippen setzt eine Zeile, halten und ziehen malt
+   ========================================================= */
+function zielVon(el){
+  if(el.dataset.col !== undefined){ return iso(plus(montagVon(aktuell), +el.dataset.col)); }
+  return iso(aktuell);
+}
+function anwenden(el){
+  var z = el.dataset.zeile;
+  if(z === undefined) return;
+  var zielIso = zielVon(el);
+  var wert = (pinsel === "__weg__") ? "" : pinsel;
+  if(setzeZeile(zielIso, +z, wert)){
+    if(pinsel === "__weg__"){ setzeNotiz(zielIso, +z, ""); }
+    if(navigator.vibrate){ try{ navigator.vibrate(6); }catch(e){} }
+    zeichneBand(); zeichneRack();
+  }
+}
+function behandle(el){ oeffneBlockVon(el); }
+
+/* =========================================================
+   Blöcke: ein Eintrag hat Anfang und Ende, keine Zellen
+   ========================================================= */
+function schreibTag(dIso, a){
+  if(a.every(function(x){ return !x; })){ localStorage.removeItem(KEY_TAG + dIso); }
+  else { schreib(KEY_TAG + dIso, a); }
+}
+function fuelle(dIso, von, bis, id){          // bis exklusiv, innerhalb eines Tages
+  var a = holeTag(dIso);
+  for(var i = Math.max(0, von); i < Math.min(SLOTS, bis); i++){ a[i] = id; }
+  schreibTag(dIso, a);
+}
+function setzeBereich(dIso, von, bis, id){
+  if(bis > von){ fuelle(dIso, von, bis, id); }
+  else {                                       // über Mitternacht
+    fuelle(dIso, von, SLOTS, id);
+    if(bis > 0){ fuelle(iso(plus(ausIso(dIso), 1)), 0, bis, id); }
+  }
+}
+function dauerSlots(von, bis){ return bis > von ? (bis - von) : (SLOTS - von + bis); }
+function dauerText(slots){
+  var h = Math.floor(slots / 4), m = (slots % 4) * 15;
+  if(h && m) return h + " Std " + m + " Min";
+  if(h) return h + (h === 1 ? " Stunde" : " Stunden");
+  return m + " Minuten";
+}
+function findeBlock(dIso, slot){
+  var a = holeTag(dIso);
+  var wert = a[slot];
+  if(!wert) return null;
+  var von = slot, bis = slot + 1;
+  while(von > 0 && a[von-1] === wert) von--;
+  while(bis < SLOTS && a[bis] === wert) bis++;
+  return {von:von, bis:bis === SLOTS ? 0 : bis, id:wert};
+}
+function zeitZuSlot(s){
+  if(!s) return null;
+  var t = s.split(":");
+  return (((+t[0]) * 60 + (+t[1])) / 15) | 0;
+}
+function slotZuZeit(slot){
+  var m = (slot % SLOTS) * 15;
+  return String(Math.floor(m / 60)).padStart(2,"0") + ":" + String(m % 60).padStart(2,"0");
+}
+
+var blockZiel = null;   // { dIso, alt:{von,bis,id}|null }
+var blockKat = null;
+
+function oeffneBlockVon(el){
+  var z = +el.dataset.zeile;
+  var dIso = zielVon(el);
+  var slot = z * proZeile();
+  var vorhanden = findeBlock(dIso, slot);
+  if(vorhanden){ oeffneBlock(dIso, vorhanden); return; }
+  var start = slot;
+  var ende = Math.min(SLOTS, slot + Math.max(2, proZeile()));   // Vorschlag: mindestens 30 Min
+  oeffneBlock(dIso, null, start, ende === SLOTS ? 0 : ende);
+}
+
+function oeffneBlock(dIso, alt, vorVon, vorBis){
+  blockZiel = {dIso:dIso, alt:alt};
+  var von = alt ? alt.von : vorVon;
+  var bis = alt ? alt.bis : vorBis;
+  blockKat = alt ? alt.id : (katById(pinsel) ? pinsel : (kat[0] ? kat[0].id : ""));
+
+  var tag = ausIso(dIso);
+  document.getElementById("bTitel").textContent =
+    (alt ? "Block ändern" : "Neuer Block") + "  ·  " + WT_K[tag.getDay()] + " " + tag.getDate() + "." + (tag.getMonth()+1) + ".";
+  document.getElementById("bVon").value = slotZuZeit(von);
+  document.getElementById("bBis").value = slotZuZeit(bis);
+  document.getElementById("bNotiz").value = alt ? (holeNotizen(dIso)[alt.von] || "") : "";
+  document.getElementById("bWeg").hidden = !alt;
+  zeichneBlockKat();
+  aktualisiereDauer();
+  document.getElementById("bmodal").hidden = false;
+}
+function zeichneBlockKat(){
+  var box = document.getElementById("bKat");
+  box.innerHTML = "";
+  kat.forEach(function(k){
+    var b = document.createElement("button");
+    b.setAttribute("aria-pressed", blockKat === k.id ? "true" : "false");
+    b.innerHTML = '<span class="dot" style="background:' + k.farbe + '"></span>' + escape2(k.name);
+    b.addEventListener("click", function(){ blockKat = k.id; zeichneBlockKat(); });
+    box.appendChild(b);
+  });
+  var o = document.createElement("button");
+  o.className = "ohne";
+  o.setAttribute("aria-pressed", blockKat === "" ? "true" : "false");
+  o.innerHTML = '<span class="dot"></span>Nur Notiz';
+  o.addEventListener("click", function(){ blockKat = ""; zeichneBlockKat(); });
+  box.appendChild(o);
+}
+function aktualisiereDauer(){
+  var von = zeitZuSlot(document.getElementById("bVon").value);
+  var bis = zeitZuSlot(document.getElementById("bBis").value);
+  var el = document.getElementById("bDauer");
+  if(von === null || bis === null || von === bis){ el.textContent = "Anfang und Ende festlegen."; return; }
+  el.textContent = dauerText(dauerSlots(von, bis)) + (bis <= von ? ", über Mitternacht" : "");
+}
+document.getElementById("bVon").addEventListener("change", aktualisiereDauer);
+document.getElementById("bBis").addEventListener("change", aktualisiereDauer);
+
+function schliesseBlock(){
+  document.getElementById("bmodal").hidden = true;
+  blockZiel = null;
+}
+document.getElementById("bAbbr").addEventListener("click", schliesseBlock);
+document.getElementById("bmodal").addEventListener("click", function(e){
+  if(e.target.id === "bmodal") schliesseBlock();
+});
+document.getElementById("bWeg").addEventListener("click", function(){
+  if(!blockZiel || !blockZiel.alt) return schliesseBlock();
+  var a = blockZiel.alt;
+  setzeBereich(blockZiel.dIso, a.von, a.bis, "");
+  setzeNotizSlot(blockZiel.dIso, a.von, "");
+  schliesseBlock(); allesZeichnen();
+  melde("Block gelöscht");
+});
+document.getElementById("bOk").addEventListener("click", function(){
+  if(!blockZiel) return schliesseBlock();
+  var von = zeitZuSlot(document.getElementById("bVon").value);
+  var bis = zeitZuSlot(document.getElementById("bBis").value);
+  if(von === null || bis === null){ melde("Anfang und Ende fehlen."); return; }
+  if(von === bis){ melde("Anfang und Ende sind gleich."); return; }
+  var notiz = document.getElementById("bNotiz").value;
+  if(!blockKat && !notiz.trim()){ melde("Wähle eine Kategorie oder schreib eine Notiz."); return; }
+
+  if(blockZiel.alt){                                   // alten Bereich zuerst räumen
+    setzeBereich(blockZiel.dIso, blockZiel.alt.von, blockZiel.alt.bis, "");
+    setzeNotizSlot(blockZiel.dIso, blockZiel.alt.von, "");
+  }
+  if(blockKat){ setzeBereich(blockZiel.dIso, von, bis, blockKat); }
+  setzeNotizSlot(blockZiel.dIso, von, notiz);
+  var k = katById(blockKat);
+  schliesseBlock(); allesZeichnen();
+  melde((k ? k.name : "Notiz") + ": " + slotZuZeit(von) + " bis " + (bis === 0 ? "24:00" : slotZuZeit(bis)));
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && !document.getElementById("bmodal").hidden) schliesseBlock();
+});
+
+var druck = null;
+function bindeMalen(wrap, sel){
+  wrap.addEventListener("pointerdown", function(e){
+    var el = e.target.closest(sel);
+    if(!el) return;
+    druck = {el:el, x:e.clientX, y:e.clientY, id:e.pointerId, malen:false};
+    druck.timer = setTimeout(function(){
+      if(!druck) return;
+      druck.malen = true;
+      wrap.classList.add("malmodus");
+      try{ wrap.setPointerCapture(druck.id); }catch(err){}
+      if(navigator.vibrate){ try{ navigator.vibrate(12); }catch(err){} }
+      anwenden(druck.el);
+    }, 170);
+  });
+  wrap.addEventListener("pointermove", function(e){
+    if(!druck) return;
+    if(!druck.malen){
+      if(Math.abs(e.clientX - druck.x) > 8 || Math.abs(e.clientY - druck.y) > 8){
+        clearTimeout(druck.timer); druck = null;   // der Finger scrollt
+      }
+      return;
+    }
+    var el = document.elementFromPoint(e.clientX, e.clientY);
+    if(el){ el = el.closest(sel); if(el) anwenden(el); }
+  });
+  wrap.addEventListener("touchmove", function(e){
+    if(druck && druck.malen) e.preventDefault();
+  }, {passive:false});
+  function ende(e){
+    if(!druck) return;
+    clearTimeout(druck.timer);
+    if(!druck.malen && e.type === "pointerup"){ behandle(druck.el); }
+    wrap.classList.remove("malmodus");
+    druck = null;
+  }
+  wrap.addEventListener("pointerup", ende);
+  wrap.addEventListener("pointercancel", ende);
+}
+
+/* =========================================================
+   Pinselleiste
+   ========================================================= */
+var leiste = document.getElementById("pinsel");
+function zeichnePinsel(){
+  leiste.innerHTML = "";
+  var jetzt = document.createElement("button");
+  jetzt.className = "jetzt";
+  jetzt.textContent = "Jetzt";
+  jetzt.addEventListener("click", function(){
+    var n = new Date();
+    var dIso = iso(n);
+    aktuell = ausIso(dIso);
+    allesZeichnen();
+    var bis = Math.ceil((n.getHours() * 60 + n.getMinutes()) / 15);   // auf die nächste Viertelstunde
+    if(bis > SLOTS) bis = SLOTS;
+    var a = holeTag(dIso);
+    var von = 0, gefunden = false;
+    for(var i = Math.min(bis, SLOTS) - 1; i >= 0; i--){
+      if(a[i]){ von = i + 1; gefunden = true; break; }
+    }
+    if(!gefunden){ von = Math.max(0, bis - 4); }                       // sonst die letzte Stunde
+    if(von >= bis){ von = Math.max(0, bis - 1); }
+    oeffneBlock(dIso, null, von, bis === SLOTS ? 0 : bis);
+  });
+  leiste.appendChild(jetzt);
+
+  kat.forEach(function(k){
+    var b = document.createElement("button");
+    b.className = "chip";
+    b.setAttribute("aria-pressed", pinsel === k.id ? "true" : "false");
+    b.innerHTML = '<span class="dot" style="background:' + k.farbe + '"></span>' + escape2(k.name);
+    b.addEventListener("click", function(){ pinsel = k.id; merkePinsel(); zeichnePinsel(); });
+    b.addEventListener("contextmenu", function(e){ e.preventDefault(); katDialog(k); });
+    leiste.appendChild(b);
+  });
+
+  var n = document.createElement("button");
+  n.className = "chip neu";
+  n.innerHTML = '<span class="dot" style="border:1.5px dashed var(--muted)"></span>Neu';
+  n.addEventListener("click", function(){ katDialog(null); });
+  leiste.appendChild(n);
+
+  var nz = document.createElement("button");
+  nz.className = "chip";
+  nz.innerHTML = '<span class="dot" style="background:var(--wine)"></span>Block eintragen';
+  nz.addEventListener("click", function(){
+    var n = new Date();
+    var z = Math.floor((n.getHours() * 60 + n.getMinutes()) / RASTER);
+    aktuell = ausIso(iso(n)); allesZeichnen();
+    oeffneBlockVon(band.children[z]);
+  });
+  leiste.appendChild(nz);
+
+  var w = document.createElement("button");
+  w.className = "chip radierer";
+  w.setAttribute("aria-pressed", pinsel === "__weg__" ? "true" : "false");
+  w.innerHTML = '<span class="dot"></span>Löschen';
+  w.addEventListener("click", function(){ pinsel = "__weg__"; merkePinsel(); zeichnePinsel(); });
+  leiste.appendChild(w);
+}
+function merkePinsel(){ einst.pinsel = pinsel; schreib(KEY_SET, einst); }
+function escape2(s){ return String(s).replace(/[&<>"]/g, function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]; }); }
+
+function setzeRaster(min){
+  if(RASTER === min) return;
+  RASTER = min; einst.raster = min; schreib(KEY_SET, einst);
+  baueBand(); baueRack(); allesZeichnen();
+  if(document.getElementById("v-setup").classList.contains("on")) zeichneSetup();
+  melde("Raster: " + min + " Minuten");
+}
+
+/* =========================================================
+   Kategorien
+   ========================================================= */
+function katDialog(k){
+  var neu = !k;
+  oeffneModal({
+    titel: neu ? "Eigene Kategorie" : "Kategorie ändern",
+    hilfe: neu ? "Sie steht danach dauerhaft in der Leiste, bis du sie entfernst."
+               : "Name, Farbe und Wochenziel lassen sich jederzeit ändern.",
+    wert: neu ? "" : k.name,
+    platzhalter: "z.B. Poker",
+    farbe: neu ? zufallsFarbe() : k.farbe,
+    ziel: neu ? 0 : (k.ziel || 0),
+    mitExtra: true,
+    leeren: !neu,
+    leerenText: "Entfernen",
+    ok: function(name, farbe, ziel){
+      name = String(name || "").trim();
+      if(!name){ melde("Die Kategorie braucht einen Namen."); return false; }
+      if(neu){
+        var id = "k" + Date.now().toString(36);
+        kat.push({id:id, name:name, farbe:farbe, ziel:ziel});
+        pinsel = id; merkePinsel();
+      } else {
+        k.name = name; k.farbe = farbe; k.ziel = ziel;
+      }
+      sichereKat(); zeichnePinsel();
+      if(document.getElementById("v-setup").classList.contains("on")) zeichneSetup();
+    },
+    aufLeeren: neu ? null : function(){ entferneKat(k); }
+  });
+}
+function zufallsFarbe(){
+  var p = ["#2E3A52","#6E1F2E","#1F6B63","#3E7A46","#B07A2A","#A4526B","#56487F","#8A8D85","#7A4B2A","#375A7A"];
+  var frei = p.filter(function(c){ return !kat.some(function(k){ return k.farbe.toLowerCase() === c.toLowerCase(); }); });
+  var q = frei.length ? frei : p;
+  return q[Math.floor(Math.random() * q.length)];
+}
+function zaehleKat(id){
+  var n = 0;
+  Object.keys(localStorage).forEach(function(key){
+    if(key.indexOf(KEY_TAG) !== 0) return;
+    var a = lies(key, null);
+    if(Array.isArray(a)){ for(var i=0;i<a.length;i++){ if(a[i] === id) n++; } }
+  });
+  return n;
+}
+function entferneKat(k){
+  var slots = zaehleKat(k.id);
+  var frage = slots
+    ? '"' + k.name + '" entfernen? ' + alsStunden(slots) + ' erfasste Stunden werden dabei mit geleert.'
+    : '"' + k.name + '" entfernen?';
+  if(!confirm(frage)) return;
+  if(slots){
+    Object.keys(localStorage).forEach(function(key){
+      if(key.indexOf(KEY_TAG) !== 0) return;
+      var a = lies(key, null);
+      if(!Array.isArray(a)) return;
+      var g = false;
+      for(var i=0;i<a.length;i++){ if(a[i] === k.id){ a[i] = ""; g = true; } }
+      if(!g) return;
+      if(a.every(function(x){ return !x; })){ localStorage.removeItem(key); }
+      else { schreib(key, a); }
+    });
+  }
+  kat = kat.filter(function(x){ return x.id !== k.id; });
+  if(pinsel === k.id){ pinsel = kat[0] ? kat[0].id : ""; merkePinsel(); }
+  sichereKat(); zeichnePinsel(); allesZeichnen();
+  if(document.getElementById("v-setup").classList.contains("on")) zeichneSetup();
+  melde('"' + k.name + '" entfernt');
+}
+function sichereKat(){ schreib(KEY_CAT, kat); zeichneBand(); zeichneRack(); }
+
+/* =========================================================
+   Modal
+   ========================================================= */
+var modalOk = null, modalWeg = null;
+function oeffneModal(o){
+  var m = document.getElementById("modal");
+  document.getElementById("mTitel").textContent = o.titel;
+  document.getElementById("mHilfe").textContent = o.hilfe || "";
+  var t = document.getElementById("mText");
+  t.value = o.wert || "";
+  t.placeholder = o.platzhalter || "";
+  var extra = document.getElementById("mExtra");
+  extra.hidden = !o.mitExtra;
+  if(o.mitExtra){
+    document.getElementById("mFarbe").value = o.farbe || "#7C7F79";
+    document.getElementById("mZiel").value = o.ziel || 0;
+  }
+  var weg = document.getElementById("mWeg");
+  weg.hidden = !o.leeren;
+  weg.textContent = o.leerenText || "Leeren";
+  modalOk = o.ok || null;
+  modalWeg = o.aufLeeren || null;
+  m.hidden = false;
+  setTimeout(function(){ t.focus(); }, 40);
+}
+function schliesseModal(){
+  document.getElementById("modal").hidden = true;
+  modalOk = null; modalWeg = null;
+}
+document.getElementById("mAbbr").addEventListener("click", schliesseModal);
+document.getElementById("modal").addEventListener("click", function(e){
+  if(e.target.id === "modal") schliesseModal();
+});
+document.getElementById("mOk").addEventListener("click", function(){
+  if(!modalOk) return schliesseModal();
+  var r = modalOk(
+    document.getElementById("mText").value,
+    document.getElementById("mFarbe").value,
+    Math.max(0, Math.min(168, +document.getElementById("mZiel").value || 0))
+  );
+  if(r !== false) schliesseModal();
+});
+document.getElementById("mWeg").addEventListener("click", function(){
+  if(modalWeg){ var f = modalWeg; schliesseModal(); f(); }
+  else if(modalOk){ modalOk(""); schliesseModal(); }
+});
+document.getElementById("mText").addEventListener("keydown", function(e){
+  if(e.key === "Enter"){ e.preventDefault(); document.getElementById("mOk").click(); }
+});
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && !document.getElementById("modal").hidden) schliesseModal();
+});
+
+/* =========================================================
+   Bilanz
+   ========================================================= */
+function wochenSumme(mo){
+  var s = {}, gesamt = 0;
+  kat.forEach(function(k){ s[k.id] = 0; });
+  for(var d=0; d<7; d++){
+    var a = holeTag(iso(plus(mo, d)));
+    for(var i=0; i<SLOTS; i++){
+      if(a[i] && s[a[i]] !== undefined){ s[a[i]]++; gesamt++; }
+    }
+  }
+  return {pro:s, gesamt:gesamt};
+}
+
+function zeichneBilanz(){
+  var box = document.getElementById("bilanz");
+  var mo = montagVon(aktuell);
+  var w = wochenSumme(mo);
+
+  var notizAnzahl = 0;
+  for(var q=0; q<7; q++){ notizAnzahl += Object.keys(holeNotizen(iso(plus(mo, q)))).length; }
+
+  if(w.gesamt === 0 && notizAnzahl === 0){
+    box.innerHTML = '<div class="leer"><strong>Diese Woche ist noch leer</strong>' +
+      'Wähle unten eine Kategorie und tippe im Tagesband auf ein Zeitfenster. ' +
+      'Halten und ziehen füllt mehrere am Stück.</div>';
+    return;
+  }
+
+  var html = "";
+  html += '<h2>KW ' + kw(mo) + '</h2>';
+  html += '<div class="kachel">' +
+            '<div><div class="cap">Erfasst</div><div class="zahl">' + alsStunden(w.gesamt) + '<small> / 168 h</small></div></div>' +
+            '<div><div class="cap">Offen</div><div class="zahl">' + alsStunden(672 - w.gesamt) + '<small> h</small></div></div>' +
+          '</div>';
+
+  html += '<h2>Gegen deine Ziele</h2>';
+  var sortiert = kat.slice().sort(function(a,b){ return w.pro[b.id] - w.pro[a.id]; });
+  sortiert.forEach(function(k){
+    var ist = w.pro[k.id] / 4, ziel = +k.ziel || 0;
+    var delta = Math.round((ist - ziel) * 10) / 10;
+    var breite = Math.min(100, ist / 168 * 100 * 3);
+    var mark = Math.min(100, ziel / 168 * 100 * 3);
+    html += '<div class="zeile">' +
+      '<div class="top"><span class="nm">' + escape2(k.name) + '</span>' +
+      '<span class="ist">' + alsStunden(w.pro[k.id]) + ' h</span>' +
+      '<span class="dl ' + (delta > 0 ? "plus" : (delta < 0 ? "minus" : "")) + '">' +
+        (ziel ? (delta > 0 ? "+" : "") + String(delta).replace(".", ",") : "keins") + '</span></div>' +
+      '<div class="balken"><i style="width:' + breite + '%;background:' + k.farbe + '"></i>' +
+        (ziel ? '<u style="left:' + mark + '%"></u>' : '') + '</div></div>';
+  });
+  html += '<p class="hinweis">Der senkrechte Strich ist dein Wochenziel aus dem Setup.</p>';
+
+  html += '<h2>Letzte 12 Wochen</h2>';
+  var reihe = [], labels = [];
+  for(var i=11; i>=0; i--){
+    var m = plus(mo, -7*i);
+    reihe.push(wochenSumme(m).gesamt);
+    labels.push(kw(m));
+  }
+  var max = Math.max.apply(null, reihe.concat([1]));
+  html += '<div class="trend">';
+  reihe.forEach(function(v, i){
+    html += '<b class="' + (i === 11 ? "cur" : "") + '" style="height:' +
+            Math.max(2, v / max * 100) + '%" title="KW ' + labels[i] + ': ' + alsStunden(v) + ' h"></b>';
+  });
+  html += '</div><div class="trendx"><span>KW ' + labels[0] + '</span><span>erfasste Stunden</span><span>KW ' + labels[11] + '</span></div>';
+  html += '<p class="hinweis">Nur was du erfasst, taucht hier auf. Lücken sind keine freie Zeit, sondern fehlende Einträge.</p>';
+
+  var notizen = [];
+  for(var d=0; d<7; d++){
+    var tg = plus(mo, d), o = holeNotizen(iso(tg));
+    Object.keys(o).sort(function(x,y){ return x - y; }).forEach(function(s){
+      notizen.push({tag:WT_K[tg.getDay()], zeit:uhr(+s), txt:o[s]});
+    });
+  }
+  if(notizen.length){
+    html += '<h2>Notizen dieser Woche</h2><div class="notizliste">';
+    notizen.forEach(function(n){
+      html += '<div class="n"><span class="zeit">' + n.tag + ' ' + n.zeit + '</span>' +
+              '<span class="txt">' + escape2(n.txt) + '</span></div>';
+    });
+    html += '</div>';
+  }
+
+  box.innerHTML = html;
+}
+
+/* =========================================================
+   Setup
+   ========================================================= */
+function zeichneSetup(){
+  var box = document.getElementById("setup");
+  var html = '<h2>Zeitraster</h2>';
+  html += '<p class="hinweis">Wie fein du einen Tag zerlegst. Umschalten geht jederzeit, ' +
+          'nichts geht dabei verloren: gespeichert wird immer in Viertelstunden.</p>';
+  html += '<div class="raster">' +
+          '<button data-r="60">60 Min</button>' +
+          '<button data-r="30">30 Min</button>' +
+          '<button data-r="15">15 Min</button></div>';
+
+  html += '<h2>Kategorien</h2>';
+  html += '<p class="hinweis">Alles hier ist deins. Namen, Farben und Ziele überschreiben, ' +
+          'Vorschläge mit dem × wegwerfen, eigene anlegen. Sie erscheinen sofort in der Pinselleiste.</p>';
+  html += '<div id="katListe"></div>';
+  html += '<button class="knopf" id="katNeu">Kategorie hinzufügen</button>';
+  html += '<button class="knopf" id="katStd">Meine Vorschläge zurückholen</button>';
+
+  html += '<h2>Daten</h2>';
+  html += '<p class="hinweis">Alles liegt nur in diesem Browser. Neues Handy, neuer Browser oder gelöschte Websitedaten heißt: weg. Exportiere einmal im Monat.</p>';
+  html += '<button class="knopf voll" id="exp">Daten exportieren</button>';
+  html += '<button class="knopf" id="imp">Daten importieren</button>';
+  html += '<button class="knopf warn" id="wipe">Alles löschen</button>';
+  html += '<p class="hinweis" id="stand"></p>';
+  box.innerHTML = html;
+
+  box.querySelectorAll(".raster button").forEach(function(b){
+    b.setAttribute("aria-pressed", +b.dataset.r === RASTER ? "true" : "false");
+    b.addEventListener("click", function(){ setzeRaster(+b.dataset.r); });
+  });
+
+  var liste = box.querySelector("#katListe");
+  if(!kat.length){
+    liste.innerHTML = '<div class="leer"><strong>Keine Kategorien</strong>' +
+      'Leg deine eigenen an. Notizen kannst du auch ohne Kategorie schreiben.</div>';
+  }
+  kat.forEach(function(k){
+    var row = document.createElement("div");
+    row.className = "kat";
+    row.innerHTML =
+      '<input type="color" value="' + k.farbe + '" aria-label="Farbe">' +
+      '<input type="text" value="' + escape2(k.name) + '" aria-label="Name">' +
+      '<input type="number" min="0" max="168" value="' + (k.ziel || 0) + '" aria-label="Ziel Stunden pro Woche">' +
+      '<button class="weg" aria-label="Kategorie entfernen">×</button>';
+    var inputs = row.querySelectorAll("input");
+    inputs[0].addEventListener("input", function(){ k.farbe = this.value; sichereKat(); });
+    inputs[1].addEventListener("change", function(){ k.name = this.value.trim() || k.name; sichereKat(); zeichnePinsel(); });
+    inputs[2].addEventListener("change", function(){ k.ziel = Math.max(0, Math.min(168, +this.value || 0)); sichereKat(); });
+    row.querySelector(".weg").addEventListener("click", function(){ entferneKat(k); });
+    liste.appendChild(row);
+  });
+
+  box.querySelector("#katNeu").addEventListener("click", function(){ katDialog(null); });
+  box.querySelector("#katStd").addEventListener("click", function(){
+    var fehlend = STANDARD.filter(function(s){ return !katById(s.id); });
+    if(!fehlend.length){ melde("Alle Vorschläge sind schon da."); return; }
+    kat = kat.concat(fehlend);
+    sichereKat(); zeichneSetup(); zeichnePinsel();
+    melde(fehlend.length + " Vorschläge ergänzt");
+  });
+  box.querySelector("#exp").addEventListener("click", exportiere);
+  box.querySelector("#imp").addEventListener("click", importiere);
+  box.querySelector("#wipe").addEventListener("click", function(){
+    if(!confirm("Wirklich alle Tage und Kategorien löschen? Das lässt sich nicht rückgängig machen.")) return;
+    if(!confirm("Sicher? Ohne Export ist alles weg.")) return;
+    Object.keys(localStorage).filter(function(k){ return k.indexOf("tb:") === 0; })
+      .forEach(function(k){ localStorage.removeItem(k); });
+    location.reload();
+  });
+
+  var tage = Object.keys(localStorage).filter(function(k){ return k.indexOf(KEY_TAG) === 0; }).length;
+  box.querySelector("#stand").textContent = tage + " Tage gespeichert.";
+}
+
+function exportiere(){
+  var daten = {version:3, raster:15, exportiert:new Date().toISOString(), kategorien:kat, tage:{}, notizen:{}};
+  Object.keys(localStorage).forEach(function(k){
+    if(k.indexOf(KEY_TAG) === 0){ daten.tage[k.slice(KEY_TAG.length)] = lies(k, null); }
+    if(k.indexOf(KEY_NOT) === 0){ daten.notizen[k.slice(KEY_NOT.length)] = lies(k, null); }
+  });
+  var blob = new Blob([JSON.stringify(daten, null, 2)], {type:"application/json"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "tagesband-" + iso(new Date()) + ".json";
+  a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 3000);
+  melde("Datei gesichert");
+}
+function importiere(){
+  var inp = document.createElement("input");
+  inp.type = "file"; inp.accept = "application/json,.json";
+  inp.addEventListener("change", function(){
+    var f = inp.files && inp.files[0];
+    if(!f) return;
+    var fr = new FileReader();
+    fr.onload = function(){
+      var d;
+      try{ d = JSON.parse(fr.result); }
+      catch(e){ melde("Die Datei ist keine gültige Sicherung."); return; }
+      if(!d || !d.tage){ melde("In der Datei stehen keine Tage."); return; }
+      if(!confirm("Import überschreibt gleiche Tage. Fortfahren?")) return;
+      var altesFormat = !d.version || d.version < 3;
+      if(Array.isArray(d.kategorien)){ kat = d.kategorien; schreib(KEY_CAT, kat); }
+      Object.keys(d.tage).forEach(function(t){
+        var a = d.tage[t];
+        if(Array.isArray(a) && a.length === 24){
+          var n = []; a.forEach(function(v){ n.push(v, v, v, v); }); a = n;
+        }
+        schreib(KEY_TAG + t, a);
+      });
+      if(d.notizen){
+        Object.keys(d.notizen).forEach(function(t){
+          var o = d.notizen[t], n2 = o;
+          if(altesFormat){
+            n2 = {};
+            Object.keys(o).forEach(function(h){ n2[+h * 4] = o[h]; });
+          }
+          schreib(KEY_NOT + t, n2);
+        });
+      }
+      if(!katById(pinsel)){ pinsel = kat[0] ? kat[0].id : ""; merkePinsel(); }
+      zeichnePinsel(); zeichneSetup(); allesZeichnen();
+      melde(Object.keys(d.tage).length + " Tage importiert");
+    };
+    fr.readAsText(f);
+  });
+  inp.click();
+}
+
+/* =========================================================
+   Rahmen
+   ========================================================= */
+function zeigeAnsicht(v){
+  ["tag","woche","bilanz","setup"].forEach(function(n){
+    document.getElementById("v-" + n).classList.toggle("on", n === v);
+  });
+  document.querySelectorAll('nav button').forEach(function(b){
+    b.setAttribute("aria-selected", b.dataset.v === v ? "true" : "false");
+  });
+  leiste.style.display = (v === "tag" || v === "woche") ? "flex" : "none";
+  if(v === "bilanz") zeichneBilanz();
+  if(v === "setup") zeichneSetup();
+}
+document.querySelectorAll('nav button').forEach(function(b){
+  b.addEventListener("click", function(){ zeigeAnsicht(b.dataset.v); });
+});
+
+document.getElementById("prev").addEventListener("click", function(){ aktuell = plus(aktuell,-1); allesZeichnen(); });
+document.getElementById("next").addEventListener("click", function(){ aktuell = plus(aktuell, 1); allesZeichnen(); });
+document.getElementById("heute").addEventListener("click", function(){
+  heuteIso = iso(new Date()); aktuell = ausIso(heuteIso); allesZeichnen();
+});
+document.addEventListener("keydown", function(e){
+  if(e.target.tagName === "INPUT") return;
+  if(e.key === "ArrowLeft"){ aktuell = plus(aktuell,-1); allesZeichnen(); }
+  if(e.key === "ArrowRight"){ aktuell = plus(aktuell, 1); allesZeichnen(); }
+});
+
+var toastTimer;
+function melde(t){
+  var el = document.getElementById("toast");
+  el.textContent = t; el.classList.add("on");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove("on"); }, 2200);
+}
+
+function allesZeichnen(){
+  zeichneKopf(); zeichneBand(); zeichneRack();
+  if(document.getElementById("v-bilanz").classList.contains("on")) zeichneBilanz();
+}
+
+document.addEventListener("visibilitychange", function(){
+  if(document.visibilityState === "visible"){
+    var neu = iso(new Date());
+    if(neu !== heuteIso){ heuteIso = neu; aktuell = ausIso(neu); }
+    allesZeichnen();
+  }
+});
+setInterval(function(){ if(iso(aktuell) === heuteIso) zeichneBand(); }, 60000);
+
+baueBand();
+baueRack();
+bindeMalen(band, ".h");
+bindeMalen(rack, ".cell");
+zeichnePinsel();
+allesZeichnen();
+
+if("serviceWorker" in navigator && location.protocol === "https:"){
+  window.addEventListener("load", function(){
+    navigator.serviceWorker.register("./sw.js").catch(function(){});
+  });
+}
+</script>
+</body>
+</html>

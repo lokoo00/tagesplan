@@ -1,0 +1,17 @@
+{
+  "name": "Tagesband",
+  "short_name": "Tagesband",
+  "description": "24/7 Zeittracking. Jede Stunde des Tages einer Sache zuordnen.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#E6E4DF",
+  "theme_color": "#E6E4DF",
+  "lang": "de",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
